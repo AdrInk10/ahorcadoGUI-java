@@ -21,8 +21,8 @@ Implementación clásica del juego del Ahorcado con interfaz gráfica de escrito
 
 1. Clona el repositorio:
    ```bash
-   git clone https://github.com/tu-usuario/tu-repositorio.git
-   cd tu-repositorio
+   git clone https://github.com/AdrInk10/ahorcadoGUI-java.git
+   cd ahorcadoGUI-java
    ```
 2. Compila y ejecuta desde la raíz del proyecto (donde están palabras.txt y los .wav):
    ```bash
