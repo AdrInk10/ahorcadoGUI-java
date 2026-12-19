@@ -1,3 +1,5 @@
+package texto;
+
 import java.awt.Color;
 import java.awt.Container;
 import java.awt.Font;
@@ -109,9 +111,11 @@ public class Ahorcado extends JFrame {
 		cont.add(letraText, gbcLetra);
 
 		JButton reiniciar = new JButton("Reiniciar");
+		JButton cargar = new JButton("Cargar Partida");
 		JButton cambiarTema = new JButton("Cambiar Tema");
 		JPanel botones = new JPanel();
 		botones.add(reiniciar);
+		botones.add(cargar);
 		botones.add(cambiarTema);
 
 		GridBagConstraints gbcB = new GridBagConstraints();
@@ -124,6 +128,7 @@ public class Ahorcado extends JFrame {
 		aplicarTema();
 
 		reiniciar.addActionListener(e -> iniciarPartida());
+		cargar.addActionListener(e -> cargarEstado());
 		cambiarTema.addActionListener(e -> {
 			modoOscuro = !modoOscuro;
 			aplicarTema();
@@ -285,11 +290,67 @@ public class Ahorcado extends JFrame {
 
 	private void guardarEstado() {
 		try (BufferedWriter out = new BufferedWriter(new FileWriter("estado_juego.txt"))) {
+			out.write("Palabra secreta: " + palabraSecreta);
+			out.newLine();
 			out.write("Letras adivinadas: " + String.join(" ", letrasAcertadas));
+			out.newLine();
+			out.write("Letras falladas: " + String.join(" ", letrasFalladas));
 			out.newLine();
 			out.write("Intentos restantes: " + numIntentos);
 		} catch (IOException e) {
 			e.printStackTrace();
+		}
+	}
+
+	private void cargarEstado() {
+		File archivo = new File("estado_juego.txt");
+		if (!archivo.exists()) {
+			info.setText("No existe ninguna partida guardada.\n");
+			return;
+		}
+
+		try (BufferedReader in = new BufferedReader(new FileReader(archivo))) {
+			String lineaPalabra = in.readLine();
+			String lineaAdivinadas = in.readLine();
+			String lineaFalladas = in.readLine();
+			String lineaIntentos = in.readLine();
+
+			if (lineaPalabra == null || lineaAdivinadas == null || lineaFalladas == null || lineaIntentos == null) {
+				info.setText("El archivo de guardado está incompleto o dañado.\n");
+				return;
+			}
+
+			palabraSecreta = lineaPalabra.substring("Palabra secreta: ".length()).trim();
+			letrasAcertadas = lineaAdivinadas.substring("Letras adivinadas: ".length()).trim().split(" ");
+
+			letrasFalladas.clear();
+			String falladasStr = lineaFalladas.substring("Letras falladas: ".length()).trim();
+			if (!falladasStr.isEmpty()) {
+				letrasFalladas.addAll(Arrays.asList(falladasStr.split(" ")));
+			}
+
+			numIntentos = Integer.parseInt(lineaIntentos.substring("Intentos restantes: ".length()).trim());
+
+			reiniciarMuneco();
+			int intentosActuales = numIntentos;
+			for (int i = MAX_INTENTOS - 1; i >= intentosActuales; i--) {
+				numIntentos = i;
+				actualizarMuneco();
+			}
+			numIntentos = intentosActuales;
+
+			repintar();
+			info.setText("Partida cargada correctamente.\n");
+			info.append("Letras falladas: " + String.join(" ", letrasFalladas) + "\n");
+			info.append("Intentos restantes: " + numIntentos + "\n");
+
+			boolean partidaTerminada = numIntentos <= 0 || !Arrays.asList(letrasAcertadas).contains("_");
+			letraText.setEnabled(!partidaTerminada);
+			if (!partidaTerminada) {
+				letraText.requestFocusInWindow();
+			}
+		} catch (IOException | NumberFormatException e) {
+			info.setText("Error al leer la partida guardada.\n");
 		}
 	}
 	// Convierte el audio a PCM 16-bit para evitar errores de compatibilidad en Java Sound
